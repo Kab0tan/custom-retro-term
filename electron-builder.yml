@@ -33,6 +33,9 @@ asarUnpack:
 # node-pty ships N-API binaries, which don't need rebuilding for Electron.
 npmRebuild: false
 
+# node-pty ships its macOS spawn-helper without +x, which breaks every shell (posix_spawnp failed).
+afterPack: scripts/fix-pty-perms.cjs
+
 win:
   target:
     - nsis
