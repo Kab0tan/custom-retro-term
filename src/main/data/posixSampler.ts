@@ -14,6 +14,8 @@ import { CPU_HWMON_CHIPS, hwmonLabelRank, rankThermal, type TemperatureZone, typ
  * - devices: see posixDevices.ts
  */
 const IS_MAC = process.platform === 'darwin'
+// macOS tools are called by absolute path: a bare name makes posix_spawnp try every PATH entry first, and each miss
+// costs a process ID and an AppleSystemPolicy kernel log line ("Unable to apply provenance sandbox"), many per second.
 
 const run = (cmd: string, args: string[]): Promise<string> =>
   new Promise((ok) => execFile(cmd, args, { timeout: 4000, maxBuffer: 4 * 1024 * 1024 }, (err, out) => ok(err ? '' : out)))
@@ -23,7 +25,7 @@ async function readCounters(): Promise<Map<string, [number, number]>> {
   const out = new Map<string, [number, number]>()
   if (IS_MAC) {
     // Name Mtu Network Address Ipkts Ierrs Ibytes Opkts Oerrs Obytes Coll: the <Link#n> row has the totals.
-    for (const line of (await run('netstat', ['-ibn'])).split('\n').slice(1)) {
+    for (const line of (await run('/usr/sbin/netstat', ['-ibn'])).split('\n').slice(1)) {
       const f = line.trim().split(/\s+/)
       if (f.length < 10 || !f[2]?.startsWith('<Link') || f[0].startsWith('lo')) continue
       const n = f.length === 11 ? 0 : -1 // the Address column is empty for some interfaces
@@ -106,7 +108,7 @@ async function readConnections(): Promise<Array<{ ip: string; port: number; lpor
   const list: Array<{ ip: string; port: number; lport: number }> = []
   if (IS_MAC) {
     // Proto Recv-Q Send-Q Local Foreign (state); addresses end in .port
-    for (const line of (await run('netstat', ['-anp', 'tcp'])).split('\n')) {
+    for (const line of (await run('/usr/sbin/netstat', ['-anp', 'tcp'])).split('\n')) {
       const f = line.trim().split(/\s+/)
       if (f.length < 6 || f[5] !== 'ESTABLISHED') continue
       const split = (a: string): [string, number] => {
@@ -141,7 +143,7 @@ function journalLevel(priority: number): number {
 
 function startLogStream(emit: (m: SamplerMessage) => void): ChildProcessWithoutNullStreams {
   const proc = IS_MAC
-    ? spawn('log', ['stream', '--style', 'ndjson', '--level', 'default', '--predicate', 'process == "kernel"'])
+    ? spawn('/usr/bin/log', ['stream', '--style', 'ndjson', '--level', 'default', '--predicate', 'process == "kernel"'])
     : spawn('journalctl', ['-k', '-f', '-n', '40', '-o', 'json', '--no-pager'])
   let buf = ''
   proc.stdout.setEncoding('utf8')

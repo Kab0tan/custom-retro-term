@@ -123,7 +123,7 @@ function startMemory(): Stop {
       };
     } else if (process.platform === "darwin" && ticks++ % 5 === 0) {
       execFile(
-        "sysctl",
+        "/usr/sbin/sysctl",
         ["-n", "vm.swapusage"],
         { timeout: 2000 },
         (err, out) => (swap = err ? undefined : parseSwapUsage(out)),
