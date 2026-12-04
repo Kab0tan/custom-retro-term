@@ -50,6 +50,7 @@ export interface CpuData {
 }
 export interface MemoryData {
   totalBytes: number
+  /** Memory in use, without the file cache. On macOS: App Memory + Wired + Compressed, as Activity Monitor shows it. */
   usedBytes: number
   /** Swap (the page file on Windows); absent when the system has none or it can't be read. */
   swap?: { totalBytes: number; usedBytes: number }

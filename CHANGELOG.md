@@ -11,6 +11,12 @@ All notable changes to this project are listed here. The format follows
   ranked legend, free space and a ↻ button to rescan. Plugins get it from the new `disk` topic.
 - Plugin API: `ctx.refresh(topic)` asks the app to collect a topic again now (supported by `disk`).
 
+### Fixed
+
+- System panel on macOS: MEM no longer sits at 95-100%. It counted the file cache as used (`totalmem - freemem`); it
+  now shows App Memory + Wired + Compressed from `vm_stat`, the same "Memory Used" figure as Activity Monitor. The
+  `memory` topic's `usedBytes` changes the same way for plugins.
+
 ## [0.2.0] - 2026-10-08
 
 ### Added
