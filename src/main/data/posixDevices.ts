@@ -191,7 +191,7 @@ async function macUsb(): Promise<Device[]> {
   // macOS 14+ lists devices under SPUSBHostDataType; older versions under SPUSBDataType.
   for (const type of ['SPUSBHostDataType', 'SPUSBDataType']) {
     try {
-      const json = JSON.parse((await run('system_profiler', ['-json', type], 15000)) || '{}') as Record<string, SpUsbItem[]>
+      const json = JSON.parse((await run('/usr/sbin/system_profiler', ['-json', type], 15000)) || '{}') as Record<string, SpUsbItem[]>
       macUsbItems(json[type], out)
     } catch {
       // Unknown data type on this macOS version.
@@ -215,7 +215,7 @@ const MAC_BT_KINDS: Record<string, DeviceKind> = {
 async function macBluetooth(): Promise<Device[]> {
   const out: Device[] = []
   try {
-    const json = JSON.parse((await run('system_profiler', ['-json', 'SPBluetoothDataType'], 15000)) || '{}') as {
+    const json = JSON.parse((await run('/usr/sbin/system_profiler', ['-json', 'SPBluetoothDataType'], 15000)) || '{}') as {
       SPBluetoothDataType?: Array<Record<string, Array<Record<string, Record<string, string>>>>>
     }
     const root = json.SPBluetoothDataType?.[0] ?? {}
@@ -247,7 +247,7 @@ async function macBluetooth(): Promise<Device[]> {
 
 async function macNetwork(): Promise<Device[]> {
   const out: Device[] = []
-  const text = await run('networksetup', ['-listallhardwareports'])
+  const text = await run('/usr/sbin/networksetup', ['-listallhardwareports'])
   for (const block of text.split(/\n\s*\n/)) {
     const port = /Hardware Port: (.+)/.exec(block)?.[1]?.trim() ?? ''
     const iface = /Device: (\S+)/.exec(block)?.[1]

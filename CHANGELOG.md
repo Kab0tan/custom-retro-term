@@ -11,6 +11,12 @@ All notable changes to this project are listed here. The format follows
   ranked legend, free space and a ↻ button to rescan. Plugins get it from the new `disk` topic.
 - Plugin API: `ctx.refresh(topic)` asks the app to collect a topic again now (supported by `disk`).
 
+### Fixed
+
+- macOS: the Kernel log filled with "ASP: Unable to apply provenance sandbox" lines (10-15 a second). The data panels
+  ran `netstat`, `system_profiler`, `networksetup`, `sysctl` and `log` by bare name, and each `PATH` entry tried
+  before `/usr/sbin` was a failed spawn that macOS logs. They now run by absolute path.
+
 ## [0.2.0] - 2026-10-08
 
 ### Added
