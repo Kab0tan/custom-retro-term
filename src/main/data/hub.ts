@@ -12,6 +12,7 @@ import {
   type TemperaturePayload,
   type TopicPayloads,
 } from "@shared/data";
+import { parseVmStatUsedBytes } from "@shared/macMemory";
 import {
   Sampler,
   type DataSampler,
@@ -114,6 +115,7 @@ function parseSwapUsage(out: string): MemoryPayload["swap"] {
 
 function startMemory(): Stop {
   let ticks = 0;
+  let stopped = false;
   const tick = (): void => {
     if (process.platform === "linux") {
       const { swapTotal, swapFree } = process.getSystemMemoryInfo();
@@ -129,10 +131,20 @@ function startMemory(): Stop {
         (err, out) => (swap = err ? undefined : parseSwapUsage(out)),
       );
     }
+    // macOS: os.freemem() leaves out the file cache, so totalmem - freemem reads ~100% on any Mac that has been up a
+    // while. Use Activity Monitor's "Memory Used" from vm_stat instead (see @shared/macMemory).
+    if (process.platform === "darwin") {
+      execFile("/usr/bin/vm_stat", { timeout: 2000 }, (err, out) =>
+        publishMemory(err ? undefined : parseVmStatUsedBytes(out)),
+      );
+    } else publishMemory(undefined);
+  };
+  const publishMemory = (usedBytes: number | undefined): void => {
+    if (stopped) return; // a vm_stat reply that lands after the last subscriber left
     const totalBytes = os.totalmem();
     const payload: MemoryPayload = {
       totalBytes,
-      usedBytes: totalBytes - os.freemem(),
+      usedBytes: Math.min(totalBytes, usedBytes ?? totalBytes - os.freemem()),
     };
     if (swap && swap.totalBytes > 0) payload.swap = swap;
     publish<"memory">("memory", payload);
@@ -140,6 +152,7 @@ function startMemory(): Stop {
   tick();
   const timer = setInterval(tick, 2000);
   return () => {
+    stopped = true;
     clearInterval(timer);
     swap = undefined;
   };
