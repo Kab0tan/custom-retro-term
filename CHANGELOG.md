@@ -11,6 +11,12 @@ All notable changes to this project are listed here. The format follows
   ranked legend, free space and a ↻ button to rescan. Plugins get it from the new `disk` topic.
 - Plugin API: `ctx.refresh(topic)` asks the app to collect a topic again now (supported by `disk`).
 
+### Fixed
+
+- macOS: shells failed to start with "Could not start shell: Error: posix_spawnp failed". node-pty 1.1.0 ships its
+  `spawn-helper` binary without the execute bit; a `postinstall` script and an electron-builder `afterPack` hook
+  (`scripts/fix-pty-perms.cjs`) now restore it, for `npm run dev` and for the installers.
+
 ## [0.2.0] - 2026-10-08
 
 ### Added
